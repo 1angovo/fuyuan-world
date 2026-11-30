@@ -7,3 +7,11 @@ services:
     envVars:
       - key: JAVA_VERSION
         value: 17
+      - key: SPRING_PROFILES_ACTIVE
+        value: mysql
+      - key: MYSQL_ADDRESS
+        sync: false
+      - key: MYSQL_USERNAME
+        sync: false
+      - key: MYSQL_PASSWORD
+        sync: false

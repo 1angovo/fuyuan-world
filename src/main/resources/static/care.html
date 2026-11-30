@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康与照护管理 - 福元管理后台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "微软雅黑", sans-serif; }
+        [hidden] { display: none !important; }
+        body { min-height: 100vh; background: #fff8e6; color: #5d4037; }
+        button, input, select, textarea { font: inherit; }
+        .app-header {
+            background: linear-gradient(to right, #fceabb, #f8b500);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        .header-inner {
+            max-width: 1180px; margin: 0 auto; padding: 18px 28px;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+        }
+        .app-header h1 { color: #8b5a2b; font-size: 22px; }
+        .header-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .role-text { color: #8b5a2b; font-size: 13px; }
+        .back-link {
+            display: inline-block; padding: 8px 16px; border-radius: 7px;
+            background: #8b5a2b; color: white; text-decoration: none; font-size: 14px;
+        }
+        .back-link:hover { background: #6d4423; }
+        main { max-width: 1180px; margin: 0 auto; padding: 26px 28px 40px; }
+        .notice {
+            margin-bottom: 18px; padding: 12px 16px; border-radius: 8px;
+            font-size: 14px; line-height: 1.6; border: 1px solid transparent;
+        }
+        .notice[hidden] { display: none; }
+        .notice.success { color: #2e7d32; background: #edf7ed; border-color: #c8e6c9; }
+        .notice.error { color: #b71c1c; background: #fff0f0; border-color: #ffcdd2; }
+        .card {
+            background: white; border-radius: 12px; padding: 24px; margin-bottom: 22px;
+            box-shadow: 0 2px 10px rgba(139, 90, 43, 0.08);
+        }
+        .card h2 {
+            color: #8b5a2b; font-size: 19px; margin-bottom: 18px;
+            padding-bottom: 10px; border-bottom: 2px solid #fceabb;
+        }
+        .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .section-heading h2 { flex: 1; }
+        .count-badge {
+            color: #8b5a2b; background: #fff3cd; border-radius: 12px;
+            padding: 3px 10px; font-size: 12px; white-space: nowrap;
+        }
+        .form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 16px; }
+        .form-group { min-width: 0; }
+        .form-group.full { grid-column: 1 / -1; }
+        .form-group.span-2 { grid-column: span 2; }
+        .form-group label { display: block; color: #8b5a2b; font-size: 13px; margin-bottom: 6px; font-weight: 500; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 10px 12px; border: 1px solid #e0d5c5;
+            border-radius: 8px; font-size: 14px; outline: none; background: white;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #f8b500; }
+        .form-group textarea { min-height: 86px; resize: vertical; line-height: 1.6; }
+        .form-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+        .btn {
+            display: inline-block; padding: 9px 20px; border: none; border-radius: 8px;
+            cursor: pointer; font-size: 14px; font-weight: 500; transition: background 0.2s;
+        }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-primary { background: #f8b500; color: white; }
+        .btn-primary:hover:not(:disabled) { background: #d97634; }
+        .btn-secondary { background: #e0d5c5; color: #5d4037; }
+        .btn-secondary:hover:not(:disabled) { background: #d4c6b4; }
+        .btn-danger { background: #e53935; color: white; }
+        .btn-danger:hover:not(:disabled) { background: #c62828; }
+        .btn-success { background: #43a047; color: white; }
+        .btn-success:hover:not(:disabled) { background: #2e7d32; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .filter-bar {
+            display: grid; grid-template-columns: 0.8fr 1fr 1fr 1fr auto;
+            gap: 12px; align-items: end; margin-bottom: 18px; padding: 16px;
+            background: #fffaf0; border: 1px solid #fceabb; border-radius: 10px;
+        }
+        .filter-actions { display: flex; gap: 8px; }
+        .table-wrap { width: 100%; overflow-x: auto; border: 1px solid #f2e5ce; border-radius: 10px; }
+        table { width: 100%; border-collapse: collapse; min-width: 920px; font-size: 13px; }
+        th { background: #fff4d6; color: #8b5a2b; font-weight: 600; text-align: left; white-space: nowrap; }
+        th, td { padding: 12px 11px; border-bottom: 1px solid #f5ead8; vertical-align: top; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: #fffdf7; }
+        .item-title { color: #6d4423; font-weight: 600; font-size: 14px; word-break: break-word; }
+        .item-detail { color: #8d6e63; line-height: 1.6; margin-top: 5px; max-width: 260px; white-space: pre-wrap; word-break: break-word; }
+        .muted { color: #a1887f; }
+        .actions { display: flex; gap: 7px; flex-wrap: wrap; min-width: 132px; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 11px; font-size: 12px; white-space: nowrap; }
+        .badge-pending { color: #e65100; background: #fff3e0; }
+        .badge-completed { color: #2e7d32; background: #e8f5e9; }
+        .badge-neutral { color: #6d4c41; background: #efebe9; }
+        .empty-cell { text-align: center; color: #a1887f; padding: 38px 16px; line-height: 1.7; }
+        .empty-cell.error-text { color: #c62828; }
+        .page-note { color: #a1887f; text-align: center; font-size: 12px; margin-top: 8px; }
+        @media (max-width: 960px) {
+            .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .filter-actions { grid-column: 1 / -1; }
+        }
+        @media (max-width: 600px) {
+            .header-inner { padding: 14px 16px; align-items: flex-start; }
+            .app-header h1 { font-size: 18px; }
+            .header-actions { justify-content: flex-end; gap: 8px; }
+            .role-text { width: 100%; text-align: right; }
+            .back-link { padding: 7px 11px; font-size: 13px; }
+            main { padding: 18px 12px 30px; }
+            .card { padding: 16px; margin-bottom: 16px; }
+            .card h2 { font-size: 17px; }
+            .form-grid, .filter-bar { grid-template-columns: 1fr; }
+            .form-group.span-2, .form-group.full, .filter-actions { grid-column: auto; }
+            .filter-actions .btn { flex: 1; }
+            .section-heading { align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+<header class="app-header">
+    <div class="header-inner">
+        <h1>福元 · 健康与照护管理</h1>
+        <div class="header-actions">
+            <span id="roleText" class="role-text">已登录</span>
+            <a class="back-link" href="admin.html">返回管理后台</a>
+        </div>
+    </div>
+</header>
+<main>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <section class="card" aria-labelledby="healthFormTitle">
+        <h2 id="healthFormTitle">新增健康记录</h2>
+        <form id="healthForm">
+            <input type="hidden" id="healthId">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="healthPetId">宠物 ID</label>
+                    <input id="healthPetId" type="number" min="1" step="1" value="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="healthRecordType">记录类型</label>
+                    <input id="healthRecordType" type="text" placeholder="例如：疫苗、体检、驱虫" required>
+                </div>
+                <div class="form-group">
+                    <label for="healthRecordDate">记录日期</label>
+                    <input id="healthRecordDate" type="date" required>
+                </div>
+                <div class="form-group">
+                    <label for="healthTitle">标题</label>
+                    <input id="healthTitle" type="text" placeholder="健康记录标题" required>
+                </div>
+                <div class="form-group">
+                    <label for="healthCost">费用（元）</label>
+                    <input id="healthCost" type="number" min="0" step="0.01" placeholder="选填">
+                </div>
+                <div class="form-group">
+                    <label for="healthHospital">医院</label>
+                    <input id="healthHospital" type="text" placeholder="选填">
+                </div>
+                <div class="form-group span-2">
+                    <label for="healthNextDueDate">下次到期日期</label>
+                    <input id="healthNextDueDate" type="date">
+                </div>
+                <div class="form-group full">
+                    <label for="healthDescription">详细说明</label>
+                    <textarea id="healthDescription" placeholder="记录症状、检查结果或医嘱等"></textarea>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button id="healthSubmit" class="btn btn-primary" type="submit">新增健康记录</button>
+                <button id="healthCancel" class="btn btn-secondary" type="button" hidden>取消编辑</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card" aria-labelledby="healthListTitle">
+        <div class="section-heading">
+            <h2 id="healthListTitle">健康记录列表</h2>
+            <span id="healthCount" class="count-badge" hidden></span>
+        </div>
+        <form id="healthFilter" class="filter-bar">
+            <div class="form-group">
+                <label for="filterHealthPetId">宠物 ID</label>
+                <input id="filterHealthPetId" type="number" min="1" step="1" value="1" placeholder="全部">
+            </div>
+            <div class="form-group">
+                <label for="filterHealthType">记录类型</label>
+                <input id="filterHealthType" type="text" placeholder="全部类型">
+            </div>
+            <div class="form-group">
+                <label for="filterHealthStart">开始日期</label>
+                <input id="filterHealthStart" type="date">
+            </div>
+            <div class="form-group">
+                <label for="filterHealthEnd">结束日期</label>
+                <input id="filterHealthEnd" type="date">
+            </div>
+            <div class="filter-actions">
+                <button class="btn btn-primary" type="submit">筛选</button>
+                <button id="healthFilterReset" class="btn btn-secondary" type="button">重置</button>
+            </div>
+        </form>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>宠物 ID</th><th>记录日期</th><th>类型</th><th>标题与说明</th>
+                    <th>医院</th><th>费用（元）</th><th>下次到期</th><th>操作</th>
+                </tr>
+                </thead>
+                <tbody id="healthList">
+                <tr><td colspan="8" class="empty-cell">正在加载健康记录...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="reminderFormTitle">
+        <h2 id="reminderFormTitle">新增照护提醒</h2>
+        <form id="reminderForm">
+            <input type="hidden" id="reminderId">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="reminderPetId">宠物 ID</label>
+                    <input id="reminderPetId" type="number" min="1" step="1" value="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="reminderType">提醒类型</label>
+                    <input id="reminderType" type="text" placeholder="例如：疫苗、喂药、驱虫" required>
+                </div>
+                <div class="form-group">
+                    <label for="reminderTitle">标题</label>
+                    <input id="reminderTitle" type="text" placeholder="提醒事项" required>
+                </div>
+                <div class="form-group">
+                    <label for="reminderDueDate">到期日期</label>
+                    <input id="reminderDueDate" type="date" required>
+                </div>
+                <div class="form-group span-2">
+                    <label for="reminderStatus">状态</label>
+                    <select id="reminderStatus" required>
+                        <option value="0">待完成</option>
+                        <option value="1">已完成</option>
+                    </select>
+                </div>
+                <div class="form-group full">
+                    <label for="reminderNotes">备注</label>
+                    <textarea id="reminderNotes" placeholder="补充提醒时间、剂量或注意事项等"></textarea>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button id="reminderSubmit" class="btn btn-primary" type="submit">新增照护提醒</button>
+                <button id="reminderCancel" class="btn btn-secondary" type="button" hidden>取消编辑</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card" aria-labelledby="reminderListTitle">
+        <div class="section-heading">
+            <h2 id="reminderListTitle">照护提醒列表</h2>
+            <span id="reminderCount" class="count-badge" hidden></span>
+        </div>
+        <form id="reminderFilter" class="filter-bar">
+            <div class="form-group">
+                <label for="filterReminderPetId">宠物 ID</label>
+                <input id="filterReminderPetId" type="number" min="1" step="1" value="1" placeholder="全部">
+            </div>
+            <div class="form-group">
+                <label for="filterReminderStatus">状态</label>
+                <select id="filterReminderStatus">
+                    <option value="">全部状态</option>
+                    <option value="0">待完成</option>
+                    <option value="1">已完成</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="filterReminderStart">开始日期</label>
+                <input id="filterReminderStart" type="date">
+            </div>
+            <div class="form-group">
+                <label for="filterReminderEnd">结束日期</label>
+                <input id="filterReminderEnd" type="date">
+            </div>
+            <div class="filter-actions">
+                <button class="btn btn-primary" type="submit">筛选</button>
+                <button id="reminderFilterReset" class="btn btn-secondary" type="button">重置</button>
+            </div>
+        </form>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr><th>宠物 ID</th><th>到期日期</th><th>类型</th><th>标题与备注</th><th>状态</th><th>操作</th></tr>
+                </thead>
+                <tbody id="reminderList">
+                <tr><td colspan="6" class="empty-cell">正在加载照护提醒...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <p class="page-note">健康记录与照护提醒均通过管理接口实时读取。</p>
+</main>
+<script>
+    const state = { health: [], reminders: [] };
+    let noticeTimer = null;
+
+    function byId(id) {
+        return document.getElementById(id);
+    }
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function showMessage(message, type) {
+        const notice = byId('notice');
+        clearTimeout(noticeTimer);
+        notice.textContent = message;
+        notice.className = 'notice ' + (type === 'error' ? 'error' : 'success');
+        notice.hidden = false;
+        if (type !== 'error') {
+            noticeTimer = setTimeout(function () { notice.hidden = true; }, 3500);
+        }
+    }
+
+    function presentError(error) {
+        if (!error.notified) showMessage(error.message || '操作失败，请稍后重试', 'error');
+    }
+
+    async function authFetch(url, options) {
+        const token = localStorage.getItem('fuyuan_token');
+        if (!token) {
+            window.location.replace('admin.html');
+            throw new Error('请先登录管理后台');
+        }
+        const config = Object.assign({}, options || {});
+        const headers = new Headers(config.headers || {});
+        headers.set('Authorization', 'Bearer ' + token);
+        config.headers = headers;
+
+        let response;
+        try {
+            response = await fetch(url, config);
+        } catch (error) {
+            throw new Error('网络连接失败，请检查服务是否可用');
+        }
+
+        let result = null;
+        try { result = await response.json(); } catch (error) { /* 由下方统一处理非 JSON 响应 */ }
+
+        if (response.status === 401 || response.status === 403) {
+            const message = response.status === 401
+                ? '登录已失效或无权访问（401），请返回管理后台重新登录'
+                : '当前账号没有执行此操作的权限（403）';
+            const authError = new Error(message);
+            authError.notified = true;
+            showMessage(message, 'error');
+            throw authError;
+        }
+        if (!response.ok) {
+            throw new Error((result && result.msg) || ('请求失败（HTTP ' + response.status + '）'));
+        }
+        if (!result || result.code !== 200) {
+            throw new Error((result && result.msg) || '接口返回异常，操作未完成');
+        }
+        return result.data;
+    }
+
+    function asList(data) {
+        if (Array.isArray(data)) return data;
+        if (data && Array.isArray(data.records)) return data.records;
+        if (data && Array.isArray(data.content)) return data.content;
+        return [];
+    }
+
+    function queryString(params) {
+        const search = new URLSearchParams();
+        Object.keys(params).forEach(function (key) {
+            const value = params[key];
+            if (value !== '' && value != null) search.set(key, value);
+        });
+        const text = search.toString();
+        return text ? '?' + text : '';
+    }
+
+    function validRange(start, end) {
+        if (start && end && start > end) {
+            showMessage('开始日期不能晚于结束日期', 'error');
+            return false;
+        }
+        return true;
+    }
+
+    function dateValue(value) {
+        return value ? String(value).slice(0, 10) : '';
+    }
+
+    function displayMoney(value) {
+        if (value === '' || value == null) return '-';
+        const number = Number(value);
+        return Number.isFinite(number) ? number.toFixed(2) : String(value);
+    }
+
+    function statusInfo(value) {
+        const raw = value == null ? '' : String(value);
+        const normalized = raw.toUpperCase();
+        if (['COMPLETED', 'DONE', 'FINISHED', '1', '已完成'].includes(normalized)) {
+            return { text: '已完成', className: 'badge-completed', completed: true };
+        }
+        if (['PENDING', 'TODO', '0', '待完成', '未完成'].includes(normalized)) {
+            return { text: '待完成', className: 'badge-pending', completed: false };
+        }
+        return { text: raw || '未知', className: 'badge-neutral', completed: false };
+    }
+
+    function resetHealthForm() {
+        byId('healthForm').reset();
+        byId('healthId').value = '';
+        byId('healthPetId').value = '1';
+        byId('healthFormTitle').textContent = '新增健康记录';
+        byId('healthSubmit').textContent = '新增健康记录';
+        byId('healthCancel').hidden = true;
+    }
+
+    function resetReminderForm() {
+        byId('reminderForm').reset();
+        byId('reminderId').value = '';
+        byId('reminderPetId').value = '1';
+        byId('reminderStatus').value = '0';
+        byId('reminderFormTitle').textContent = '新增照护提醒';
+        byId('reminderSubmit').textContent = '新增照护提醒';
+        byId('reminderCancel').hidden = true;
+    }
+
+    async function loadHealthRecords() {
+        const petId = byId('filterHealthPetId').value.trim();
+        const recordType = byId('filterHealthType').value.trim();
+        const startDate = byId('filterHealthStart').value;
+        const endDate = byId('filterHealthEnd').value;
+        if (!validRange(startDate, endDate)) return;
+        const list = byId('healthList');
+        list.innerHTML = '<tr><td colspan="8" class="empty-cell">正在加载健康记录...</td></tr>';
+        byId('healthCount').hidden = true;
+        try {
+            const data = await authFetch('/api/health-records' + queryString({
+                petId: petId, recordType: recordType, startDate: startDate, endDate: endDate
+            }));
+            state.health = asList(data);
+            renderHealthRecords();
+        } catch (error) {
+            state.health = [];
+            list.innerHTML = '<tr><td colspan="8" class="empty-cell error-text">健康记录加载失败：' + escapeHtml(error.message) + '</td></tr>';
+            presentError(error);
+        }
+    }
+
+    function renderHealthRecords() {
+        const list = byId('healthList');
+        const count = byId('healthCount');
+        if (!state.health.length) {
+            list.innerHTML = '<tr><td colspan="8" class="empty-cell">当前筛选条件下暂无健康记录</td></tr>';
+            count.hidden = true;
+            return;
+        }
+        count.textContent = '共 ' + state.health.length + ' 条';
+        count.hidden = false;
+        list.innerHTML = state.health.map(function (record) {
+            const id = String(record.id);
+            return '<tr>' +
+                '<td>' + escapeHtml(record.petId) + '</td>' +
+                '<td>' + escapeHtml(dateValue(record.recordDate) || '-') + '</td>' +
+                '<td>' + escapeHtml(record.recordType || '-') + '</td>' +
+                '<td><div class="item-title">' + escapeHtml(record.title || '-') + '</div>' +
+                    '<div class="item-detail">' + (escapeHtml(record.description) || '<span class="muted">暂无说明</span>') + '</div></td>' +
+                '<td>' + escapeHtml(record.hospital || '-') + '</td>' +
+                '<td>' + escapeHtml(displayMoney(record.cost)) + '</td>' +
+                '<td>' + escapeHtml(dateValue(record.nextDueDate) || '-') + '</td>' +
+                '<td><div class="actions">' +
+                    '<button class="btn btn-secondary btn-sm" type="button" data-action="edit-health" data-id="' + escapeHtml(id) + '">编辑</button>' +
+                    '<button class="btn btn-danger btn-sm" type="button" data-action="delete-health" data-id="' + escapeHtml(id) + '">删除</button>' +
+                '</div></td></tr>';
+        }).join('');
+    }
+
+    function editHealthRecord(id) {
+        const record = state.health.find(function (item) { return String(item.id) === id; });
+        if (!record) { showMessage('未找到该健康记录，请刷新列表后重试', 'error'); return; }
+        byId('healthId').value = record.id;
+        byId('healthPetId').value = record.petId == null ? 1 : record.petId;
+        byId('healthRecordType').value = record.recordType || '';
+        byId('healthRecordDate').value = dateValue(record.recordDate);
+        byId('healthTitle').value = record.title || '';
+        byId('healthDescription').value = record.description || '';
+        byId('healthCost').value = record.cost == null ? '' : record.cost;
+        byId('healthHospital').value = record.hospital || '';
+        byId('healthNextDueDate').value = dateValue(record.nextDueDate);
+        byId('healthFormTitle').textContent = '编辑健康记录';
+        byId('healthSubmit').textContent = '保存健康记录';
+        byId('healthCancel').hidden = false;
+        byId('healthForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        byId('healthTitle').focus({ preventScroll: true });
+    }
+
+    async function submitHealthRecord(event) {
+        event.preventDefault();
+        const id = byId('healthId').value;
+        const cost = byId('healthCost').value;
+        const payload = {
+            petId: Number(byId('healthPetId').value),
+            recordType: byId('healthRecordType').value.trim(),
+            recordDate: byId('healthRecordDate').value,
+            title: byId('healthTitle').value.trim(),
+            description: byId('healthDescription').value.trim(),
+            cost: cost === '' ? null : Number(cost),
+            hospital: byId('healthHospital').value.trim(),
+            nextDueDate: byId('healthNextDueDate').value || null
+        };
+        const submit = byId('healthSubmit');
+        submit.disabled = true;
+        try {
+            await authFetch(id ? '/api/health-records/' + encodeURIComponent(id) : '/api/health-records', {
+                method: id ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            showMessage(id ? '健康记录更新成功' : '健康记录新增成功', 'success');
+            resetHealthForm();
+            await loadHealthRecords();
+        } catch (error) {
+            presentError(error);
+        } finally {
+            submit.disabled = false;
+        }
+    }
+
+    async function deleteHealthRecord(id) {
+        if (!window.confirm('确定删除这条健康记录吗？此操作不可恢复。')) return;
+        try {
+            await authFetch('/api/health-records/' + encodeURIComponent(id), { method: 'DELETE' });
+            showMessage('健康记录删除成功', 'success');
+            if (byId('healthId').value === id) resetHealthForm();
+            await loadHealthRecords();
+        } catch (error) {
+            presentError(error);
+        }
+    }
+
+    async function loadReminders() {
+        const petId = byId('filterReminderPetId').value.trim();
+        const status = byId('filterReminderStatus').value;
+        const startDate = byId('filterReminderStart').value;
+        const endDate = byId('filterReminderEnd').value;
+        if (!validRange(startDate, endDate)) return;
+        const list = byId('reminderList');
+        list.innerHTML = '<tr><td colspan="6" class="empty-cell">正在加载照护提醒...</td></tr>';
+        byId('reminderCount').hidden = true;
+        try {
+            const data = await authFetch('/api/care-reminders' + queryString({
+                petId: petId, status: status, startDate: startDate, endDate: endDate
+            }));
+            state.reminders = asList(data);
+            renderReminders();
+        } catch (error) {
+            state.reminders = [];
+            list.innerHTML = '<tr><td colspan="6" class="empty-cell error-text">照护提醒加载失败：' + escapeHtml(error.message) + '</td></tr>';
+            presentError(error);
+        }
+    }
+
+    function renderReminders() {
+        const list = byId('reminderList');
+        const count = byId('reminderCount');
+        if (!state.reminders.length) {
+            list.innerHTML = '<tr><td colspan="6" class="empty-cell">当前筛选条件下暂无照护提醒</td></tr>';
+            count.hidden = true;
+            return;
+        }
+        count.textContent = '共 ' + state.reminders.length + ' 条';
+        count.hidden = false;
+        list.innerHTML = state.reminders.map(function (reminder) {
+            const id = String(reminder.id);
+            const status = statusInfo(reminder.status);
+            return '<tr>' +
+                '<td>' + escapeHtml(reminder.petId) + '</td>' +
+                '<td>' + escapeHtml(dateValue(reminder.dueDate) || '-') + '</td>' +
+                '<td>' + escapeHtml(reminder.reminderType || '-') + '</td>' +
+                '<td><div class="item-title">' + escapeHtml(reminder.title || '-') + '</div>' +
+                    '<div class="item-detail">' + (escapeHtml(reminder.notes) || '<span class="muted">暂无备注</span>') + '</div></td>' +
+                '<td><span class="badge ' + status.className + '">' + escapeHtml(status.text) + '</span></td>' +
+                '<td><div class="actions">' +
+                    (status.completed ? '' : '<button class="btn btn-success btn-sm" type="button" data-action="complete-reminder" data-id="' + escapeHtml(id) + '">完成提醒</button>') +
+                    '<button class="btn btn-secondary btn-sm" type="button" data-action="edit-reminder" data-id="' + escapeHtml(id) + '">编辑</button>' +
+                    '<button class="btn btn-danger btn-sm" type="button" data-action="delete-reminder" data-id="' + escapeHtml(id) + '">删除</button>' +
+                '</div></td></tr>';
+        }).join('');
+    }
+
+    function editReminder(id) {
+        const reminder = state.reminders.find(function (item) { return String(item.id) === id; });
+        if (!reminder) { showMessage('未找到该照护提醒，请刷新列表后重试', 'error'); return; }
+        byId('reminderId').value = reminder.id;
+        byId('reminderPetId').value = reminder.petId == null ? 1 : reminder.petId;
+        byId('reminderType').value = reminder.reminderType || '';
+        byId('reminderTitle').value = reminder.title || '';
+        byId('reminderDueDate').value = dateValue(reminder.dueDate);
+        byId('reminderStatus').value = statusInfo(reminder.status).completed ? '1' : '0';
+        byId('reminderNotes').value = reminder.notes || '';
+        byId('reminderFormTitle').textContent = '编辑照护提醒';
+        byId('reminderSubmit').textContent = '保存照护提醒';
+        byId('reminderCancel').hidden = false;
+        byId('reminderForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        byId('reminderTitle').focus({ preventScroll: true });
+    }
+
+    async function submitReminder(event) {
+        event.preventDefault();
+        const id = byId('reminderId').value;
+        const payload = {
+            petId: Number(byId('reminderPetId').value),
+            reminderType: byId('reminderType').value.trim(),
+            title: byId('reminderTitle').value.trim(),
+            dueDate: byId('reminderDueDate').value,
+            status: Number(byId('reminderStatus').value),
+            notes: byId('reminderNotes').value.trim()
+        };
+        const submit = byId('reminderSubmit');
+        submit.disabled = true;
+        try {
+            await authFetch(id ? '/api/care-reminders/' + encodeURIComponent(id) : '/api/care-reminders', {
+                method: id ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            showMessage(id ? '照护提醒更新成功' : '照护提醒新增成功', 'success');
+            resetReminderForm();
+            await loadReminders();
+        } catch (error) {
+            presentError(error);
+        } finally {
+            submit.disabled = false;
+        }
+    }
+
+    async function deleteReminder(id) {
+        if (!window.confirm('确定删除这条照护提醒吗？此操作不可恢复。')) return;
+        try {
+            await authFetch('/api/care-reminders/' + encodeURIComponent(id), { method: 'DELETE' });
+            showMessage('照护提醒删除成功', 'success');
+            if (byId('reminderId').value === id) resetReminderForm();
+            await loadReminders();
+        } catch (error) {
+            presentError(error);
+        }
+    }
+
+    async function completeReminder(id, button) {
+        button.disabled = true;
+        try {
+            await authFetch('/api/care-reminders/' + encodeURIComponent(id) + '/complete', { method: 'PUT' });
+            showMessage('提醒已标记为完成', 'success');
+            if (byId('reminderId').value === id) resetReminderForm();
+            await loadReminders();
+        } catch (error) {
+            button.disabled = false;
+            presentError(error);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const token = localStorage.getItem('fuyuan_token');
+        if (!token) {
+            window.location.replace('admin.html');
+            return;
+        }
+        const role = localStorage.getItem('fuyuan_role');
+        byId('roleText').textContent = role ? '当前角色：' + role : '已登录';
+
+        byId('healthForm').addEventListener('submit', submitHealthRecord);
+        byId('healthCancel').addEventListener('click', resetHealthForm);
+        byId('reminderForm').addEventListener('submit', submitReminder);
+        byId('reminderCancel').addEventListener('click', resetReminderForm);
+
+        byId('healthFilter').addEventListener('submit', function (event) {
+            event.preventDefault();
+            loadHealthRecords();
+        });
+        byId('reminderFilter').addEventListener('submit', function (event) {
+            event.preventDefault();
+            loadReminders();
+        });
+        byId('healthFilterReset').addEventListener('click', function () {
+            byId('healthFilter').reset();
+            byId('filterHealthPetId').value = '1';
+            loadHealthRecords();
+        });
+        byId('reminderFilterReset').addEventListener('click', function () {
+            byId('reminderFilter').reset();
+            byId('filterReminderPetId').value = '1';
+            loadReminders();
+        });
+
+        byId('healthList').addEventListener('click', function (event) {
+            const button = event.target.closest('button[data-action]');
+            if (!button) return;
+            if (button.dataset.action === 'edit-health') editHealthRecord(button.dataset.id);
+            if (button.dataset.action === 'delete-health') deleteHealthRecord(button.dataset.id);
+        });
+        byId('reminderList').addEventListener('click', function (event) {
+            const button = event.target.closest('button[data-action]');
+            if (!button) return;
+            if (button.dataset.action === 'edit-reminder') editReminder(button.dataset.id);
+            if (button.dataset.action === 'delete-reminder') deleteReminder(button.dataset.id);
+            if (button.dataset.action === 'complete-reminder') completeReminder(button.dataset.id, button);
+        });
+
+        loadHealthRecords();
+        loadReminders();
+    });
+</script>
+</body>
+</html>

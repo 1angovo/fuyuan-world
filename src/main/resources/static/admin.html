@@ -162,8 +162,8 @@
 <div id="loginPage" class="login-page">
     <div class="login-card">
         <h1>🐱 福元管理后台</h1>
-        <p>输入管理员账号登录</p>
-        <input id="loginUser" type="text" placeholder="用户名（admin）" value="admin">
+        <p>管理员或业务操作员账号登录</p>
+        <input id="loginUser" type="text" placeholder="管理员 admin / 操作员 operator" value="admin">
         <input id="loginPwd" type="password" placeholder="密码（123456）" value="123456">
         <button onclick="doLogin()">登 录</button>
         <div id="loginErr" class="login-error"></div>
@@ -186,6 +186,8 @@
         <button data-tab="photo" onclick="switchTab('photo')">📷 照片管理</button>
         <button data-tab="comment" onclick="switchTab('comment')">💌 留言审核</button>
         <button data-tab="friend" onclick="switchTab('friend')">🐾 朋友们</button>
+        <button onclick="location.href='care.html'">💊 健康与提醒</button>
+        <button onclick="location.href='stats.html'">📊 统计看板</button>
     </nav>
 
     <div class="tab-content">
@@ -420,14 +422,51 @@
 </div>
 
 <script>
+const rawFetch = window.fetch.bind(window);
 let token = null;
+let currentRole = 'ADMIN';
 let photoQueue = [];
+
+function authFetch(url, options = {}) {
+    const headers = new Headers(options.headers || {});
+    const savedToken = localStorage.getItem('fuyuan_token');
+    const isLogin = String(url).includes('/api/admin/login');
+    if (savedToken && !isLogin) headers.set('Authorization', 'Bearer ' + savedToken);
+    return rawFetch(url, { ...options, headers }).then(response => {
+        if (response.status === 401 && !isLogin) resetAuth('登录已失效，请重新登录');
+        return response;
+    });
+}
+
+function resetAuth(message = '') {
+    token = null;
+    localStorage.removeItem('fuyuan_token');
+    localStorage.removeItem('fuyuan_role');
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('loginPage').style.display = 'flex';
+    document.getElementById('loginErr').innerText = message;
+}
+
+function enterApp(user) {
+    currentRole = user.role || 'ADMIN';
+    localStorage.setItem('fuyuan_role', currentRole);
+    document.getElementById('loginPage').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    const roleName = currentRole === 'ADMIN' ? '管理员' : '业务操作员';
+    document.getElementById('welcomeUser').innerText = '👤 ' + user.username + '（' + roleName + '）';
+    document.querySelector('.tab-nav button[data-tab="comment"]').style.display = currentRole === 'ADMIN' ? '' : 'none';
+    loadPet();
+    loadDiaries();
+    loadPhotos();
+    loadFriends();
+    if (currentRole === 'ADMIN') loadComments();
+}
 
 function doLogin() {
     const u = document.getElementById('loginUser').value.trim();
     const p = document.getElementById('loginPwd').value.trim();
     if (!u || !p) { document.getElementById('loginErr').innerText = '请输入用户名和密码'; return; }
-    fetch('/api/admin/login', {
+    authFetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: u, password: p })
@@ -435,10 +474,7 @@ function doLogin() {
         if (res.code === 200) {
             token = res.data.token;
             localStorage.setItem('fuyuan_token', token);
-            document.getElementById('loginPage').style.display = 'none';
-            document.getElementById('app').style.display = 'block';
-            document.getElementById('welcomeUser').innerText = '👤 ' + res.data.username;
-            loadPet(); loadDiaries(); loadPhotos(); loadComments(); loadFriends();
+            enterApp(res.data);
         } else {
             document.getElementById('loginErr').innerText = res.msg || '登录失败';
         }
@@ -446,9 +482,7 @@ function doLogin() {
 }
 
 function logout() {
-    token = null; localStorage.removeItem('fuyuan_token');
-    document.getElementById('app').style.display = 'none';
-    document.getElementById('loginPage').style.display = 'flex';
+    resetAuth();
 }
 
 function switchTab(name) {
@@ -465,7 +499,7 @@ function switchTab(name) {
 
 // ========== 档案 ==========
 function loadPet() {
-    fetch('/api/pets').then(r => r.json()).then(res => {
+    authFetch('/api/pets').then(r => r.json()).then(res => {
         if (res.code === 200 && res.data.length) {
             const p = res.data[0];
             document.getElementById('p-name').value = p.name || '';
@@ -495,7 +529,7 @@ function savePet() {
         hobbies: document.getElementById('p-hobbies').value,
         description: document.getElementById('p-description').value
     };
-    fetch('/api/pets/' + id, {
+    authFetch('/api/pets/' + id, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
@@ -517,7 +551,7 @@ function addDiary() {
         content: document.getElementById('d-content').value
     };
     if (!data.title || !data.eventDate) { alert('标题和日期必填'); return; }
-    fetch('/api/diaries', {
+    authFetch('/api/diaries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
@@ -532,7 +566,7 @@ function addDiary() {
 
 function deleteDiary(id) {
     if (!confirm('确定删除这篇日记？')) return;
-    fetch('/api/diaries/' + id, { method: 'DELETE' }).then(() => loadDiaries());
+    authFetch('/api/diaries/' + id, { method: 'DELETE' }).then(() => loadDiaries());
 }
 
 function editDiary(id) {
@@ -543,7 +577,7 @@ function editDiary(id) {
     if (content === null) return;
     const diaryType = prompt('类型', li.dataset.type) || '日常';
     const eventDate = prompt('日期 (YYYY-MM-DD)', li.dataset.date) || '';
-    fetch('/api/diaries/' + id, {
+    authFetch('/api/diaries/' + id, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, petId: 1, title, content, diaryType, eventDate })
@@ -553,7 +587,7 @@ function editDiary(id) {
 }
 
 function loadDiaries() {
-    fetch('/api/diaries').then(r => r.json()).then(res => {
+    authFetch('/api/diaries').then(r => r.json()).then(res => {
         const box = document.getElementById('diaryList');
         if (res.code !== 200 || !res.data.length) { box.innerHTML = '<div class="empty">暂无日记</div>'; return; }
         box.innerHTML = res.data.map(d => `
@@ -595,11 +629,11 @@ function uploadPhotos() {
     photoQueue.forEach(file => {
         const fd = new FormData();
         fd.append('file', file);
-        fetch('/api/photos/upload', { method: 'POST', body: fd })
+        authFetch('/api/photos/upload', { method: 'POST', body: fd })
             .then(r => r.json())
             .then(res => {
                 if (res.code === 200) {
-                    fetch('/api/photos', {
+                    authFetch('/api/photos', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ petId: 1, imageUrl: res.data.url, caption: '上传于 ' + new Date().toLocaleDateString(), category: '日常', takenAt: new Date().toISOString().slice(0,10) })
@@ -620,11 +654,11 @@ function uploadPhotos() {
 
 function deletePhoto(id) {
     if (!confirm('确定删除这张照片？')) return;
-    fetch('/api/photos/' + id, { method: 'DELETE' }).then(() => loadPhotos());
+    authFetch('/api/photos/' + id, { method: 'DELETE' }).then(() => loadPhotos());
 }
 
 function loadPhotos() {
-    fetch('/api/photos').then(r => r.json()).then(res => {
+    authFetch('/api/photos').then(r => r.json()).then(res => {
         const box = document.getElementById('photoGrid');
         if (res.code !== 200 || !res.data.length) { box.innerHTML = '<div class="empty">暂无照片</div>'; return; }
         box.innerHTML = res.data.map(p => `
@@ -642,14 +676,14 @@ function loadPhotos() {
 
 // ========== 留言 ==========
 function approveComment(id) {
-    fetch('/api/comments/' + id + '/approve', { method: 'PUT' }).then(() => loadComments());
+    authFetch('/api/comments/' + id + '/approve', { method: 'PUT' }).then(() => loadComments());
 }
 function rejectComment(id) {
-    fetch('/api/comments/' + id + '/reject', { method: 'PUT' }).then(() => loadComments());
+    authFetch('/api/comments/' + id + '/reject', { method: 'PUT' }).then(() => loadComments());
 }
 function deleteComment(id) {
     if (!confirm('确定删除这条留言？')) return;
-    fetch('/api/comments/' + id, { method: 'DELETE' }).then(() => loadComments());
+    authFetch('/api/comments/' + id, { method: 'DELETE' }).then(() => loadComments());
 }
 
 function renderCommentItem(c, showActions) {
@@ -676,7 +710,8 @@ function renderCommentItem(c, showActions) {
 }
 
 function loadComments() {
-    fetch('/api/comments/pending').then(r => r.json()).then(res => {
+    if (currentRole !== 'ADMIN') return;
+    authFetch('/api/comments/pending').then(r => r.json()).then(res => {
         const box = document.getElementById('pendingList');
         if (res.code === 200 && res.data.length) {
             document.getElementById('pendingCount').innerText = '(' + res.data.length + ' 条)';
@@ -686,7 +721,7 @@ function loadComments() {
             box.innerHTML = '<div class="empty">没有待审核留言 🎉</div>';
         }
     });
-    fetch('/api/comments').then(r => r.json()).then(res => {
+    authFetch('/api/comments').then(r => r.json()).then(res => {
         const box = document.getElementById('approvedList');
         if (res.code === 200 && res.data.length) {
             box.innerHTML = res.data.map(c => renderCommentItem(c, true)).join('');
@@ -701,10 +736,11 @@ window.addEventListener('DOMContentLoaded', () => {
     const saved = localStorage.getItem('fuyuan_token');
     if (saved) {
         token = saved;
-        document.getElementById('loginPage').style.display = 'none';
-        document.getElementById('app').style.display = 'block';
-        document.getElementById('welcomeUser').innerText = '👤 admin';
-        loadPet(); loadDiaries(); loadPhotos(); loadComments(); loadFriends();
+        currentRole = localStorage.getItem('fuyuan_role') || 'ADMIN';
+        authFetch('/api/admin/me').then(r => r.json()).then(res => {
+            if (res.code === 200) enterApp(res.data);
+            else resetAuth(res.msg || '请重新登录');
+        }).catch(() => resetAuth('无法验证登录状态，请重新登录'));
     }
 });
 
@@ -731,7 +767,7 @@ async function addFriend() {
         try {
             document.getElementById('friendMsg').innerText = '正在上传头像...';
             document.getElementById('friendMsg').style.color = '#8b5a2b';
-            const r = await fetch('/api/photos/upload', { method: 'POST', body: fd });
+            const r = await authFetch('/api/photos/upload', { method: 'POST', body: fd });
             const json = await r.json();
             if (json.code === 200) {
                 document.getElementById('fr-avatar').value = json.data.url;
@@ -753,7 +789,7 @@ async function addFriend() {
         description: document.getElementById('fr-desc').value.trim()
     };
     try {
-        const res = await fetch('/api/friends', {
+        const res = await authFetch('/api/friends', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(friend)
         });
@@ -775,7 +811,7 @@ async function addFriend() {
 
 async function loadFriends() {
     try {
-        const res = await fetch('/api/friends');
+        const res = await authFetch('/api/friends');
         const json = await res.json();
         const list = json.data || [];
         const box = document.getElementById('friendList');
@@ -812,7 +848,7 @@ async function loadFriends() {
 
 async function deleteFriend(id) {
     if (!confirm('确定删除这位朋友（及其所有照片）？')) return;
-    await fetch('/api/friends/' + id, { method: 'DELETE' });
+    await authFetch('/api/friends/' + id, { method: 'DELETE' });
     loadFriends();
 }
 
@@ -854,7 +890,7 @@ async function saveEditFriend() {
         const fd = new FormData();
         fd.append('file', editAvatarFile);
         try {
-            const r = await fetch('/api/photos/upload', { method: 'POST', body: fd });
+            const r = await authFetch('/api/photos/upload', { method: 'POST', body: fd });
             const json = await r.json();
             if (json.code === 200) { avatarUrl = json.data.url; }
         } catch(e) { alert('头像上传失败'); return; }
@@ -870,7 +906,7 @@ async function saveEditFriend() {
         description: document.getElementById('edit-fr-desc').value.trim()
     };
     try {
-        const res = await fetch('/api/friends/' + id, {
+        const res = await authFetch('/api/friends/' + id, {
             method: 'PUT', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(friend)
         });
@@ -887,7 +923,7 @@ async function loadFriendPhotos() {
     const box = document.getElementById('friendPhotoList');
     if (!fid) { box.innerHTML = ''; return; }
     try {
-        const res = await fetch('/api/friends/' + fid + '/photos');
+        const res = await authFetch('/api/friends/' + fid + '/photos');
         const json = await res.json();
         const photos = json.data || [];
         if (!photos.length) { box.innerHTML = '<div class="empty">还没有照片</div>'; return; }
@@ -938,7 +974,7 @@ async function uploadFriendPhotos() {
         try {
             const fd = new FormData();
             fd.append('file', item.file);
-            const r = await fetch('/api/photos/upload', { method: 'POST', body: fd });
+            const r = await authFetch('/api/photos/upload', { method: 'POST', body: fd });
             const json = await r.json();
             if (json.code !== 200) { continue; }
             const photo = {
@@ -947,7 +983,7 @@ async function uploadFriendPhotos() {
                 caption: item.caption.trim(),
                 takenAt: item.takenAt || null
             };
-            await fetch('/api/friends/' + fid + '/photos', {
+            await authFetch('/api/friends/' + fid + '/photos', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(photo)
             });
@@ -967,7 +1003,7 @@ async function uploadFriendPhotos() {
 
 async function deleteFriendPhoto(id) {
     if (!confirm('确定删除这张照片？')) return;
-    await fetch('/api/friends/photos/' + id, { method: 'DELETE' });
+    await authFetch('/api/friends/photos/' + id, { method: 'DELETE' });
     loadFriendPhotos();
 }
 </script>

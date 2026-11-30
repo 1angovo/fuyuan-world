@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据统计 - 福元管理后台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "微软雅黑", sans-serif; }
+        [hidden] { display: none !important; }
+        body { min-height: 100vh; background: #fff8e6; color: #5d4037; }
+        button, input { font: inherit; }
+        .app-header {
+            background: linear-gradient(to right, #fceabb, #f8b500);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        .header-inner {
+            max-width: 1180px; margin: 0 auto; padding: 18px 28px;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+        }
+        .app-header h1 { color: #8b5a2b; font-size: 22px; }
+        .header-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .role-text { color: #8b5a2b; font-size: 13px; }
+        .back-link {
+            display: inline-block; padding: 8px 16px; border-radius: 7px;
+            background: #8b5a2b; color: white; text-decoration: none; font-size: 14px;
+        }
+        .back-link:hover { background: #6d4423; }
+        main { max-width: 1180px; margin: 0 auto; padding: 26px 28px 40px; }
+        .notice {
+            margin-bottom: 18px; padding: 12px 16px; border-radius: 8px;
+            font-size: 14px; line-height: 1.6; border: 1px solid transparent;
+        }
+        .notice[hidden] { display: none; }
+        .notice.success { color: #2e7d32; background: #edf7ed; border-color: #c8e6c9; }
+        .notice.error { color: #b71c1c; background: #fff0f0; border-color: #ffcdd2; }
+        .card {
+            background: white; border-radius: 12px; padding: 22px; margin-bottom: 22px;
+            box-shadow: 0 2px 10px rgba(139, 90, 43, 0.08); min-width: 0;
+        }
+        .card h2 {
+            color: #8b5a2b; font-size: 18px; margin-bottom: 16px;
+            padding-bottom: 10px; border-bottom: 2px solid #fceabb;
+        }
+        .filter-card { padding-bottom: 18px; }
+        .filter-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 14px; align-items: end; }
+        .form-group label { display: block; color: #8b5a2b; font-size: 13px; margin-bottom: 6px; font-weight: 500; }
+        .form-group input {
+            width: 100%; padding: 10px 12px; border: 1px solid #e0d5c5;
+            border-radius: 8px; font-size: 14px; outline: none; background: white;
+        }
+        .form-group input:focus { border-color: #f8b500; }
+        .filter-actions { display: flex; gap: 9px; }
+        .btn {
+            display: inline-block; padding: 10px 22px; border: none; border-radius: 8px;
+            cursor: pointer; font-size: 14px; font-weight: 500; transition: background 0.2s;
+        }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-primary { background: #f8b500; color: white; }
+        .btn-primary:hover:not(:disabled) { background: #d97634; }
+        .btn-secondary { background: #e0d5c5; color: #5d4037; }
+        .btn-secondary:hover:not(:disabled) { background: #d4c6b4; }
+        .filter-hint { color: #a1887f; font-size: 12px; margin-top: 12px; }
+        .dashboard-meta {
+            display: flex; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap;
+            color: #8d6e63; background: #fff4d6; border: 1px solid #fceabb;
+            border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; font-size: 13px;
+        }
+        .summary-grid {
+            display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px; margin-bottom: 22px;
+        }
+        .summary-card {
+            background: white; border-radius: 12px; padding: 19px 16px;
+            box-shadow: 0 2px 10px rgba(139, 90, 43, 0.08); border-top: 3px solid #f8b500;
+        }
+        .summary-label { color: #8d6e63; font-size: 13px; margin-bottom: 9px; }
+        .summary-value { color: #8b5a2b; font-size: 27px; font-weight: 600; line-height: 1.25; word-break: break-word; }
+        .summary-unit { color: #a1887f; font-size: 12px; margin-left: 4px; font-weight: 400; }
+        .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-bottom: 22px; }
+        .chart-card { margin: 0; padding: 20px; }
+        .chart-card.wide { grid-column: 1 / -1; }
+        .chart-heading {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            gap: 10px; border-bottom: 2px solid #fceabb; margin-bottom: 4px; padding-bottom: 10px;
+        }
+        .chart-heading h2 { border: none; padding: 0; margin: 0; }
+        .updated-at { color: #a1887f; font-size: 11px; line-height: 1.5; text-align: right; white-space: nowrap; }
+        .chart { width: 100%; height: 350px; }
+        .chart-card.wide .chart { height: 370px; }
+        .chart-fallback {
+            height: 350px; display: flex; align-items: center; justify-content: center;
+            text-align: center; padding: 24px; color: #c62828; background: #fffaf0;
+            border-radius: 8px; font-size: 14px; line-height: 1.7;
+        }
+        .reminder-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+        .reminder-heading h2 { flex: 1; }
+        .table-wrap { width: 100%; overflow-x: auto; border: 1px solid #f2e5ce; border-radius: 10px; }
+        table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px; }
+        th { background: #fff4d6; color: #8b5a2b; text-align: left; font-weight: 600; white-space: nowrap; }
+        th, td { padding: 12px 14px; border-bottom: 1px solid #f5ead8; vertical-align: middle; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: #fffdf7; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 11px; font-size: 12px; white-space: nowrap; }
+        .badge-pending { color: #e65100; background: #fff3e0; }
+        .badge-completed { color: #2e7d32; background: #e8f5e9; }
+        .badge-neutral { color: #6d4c41; background: #efebe9; }
+        .empty-cell { text-align: center; color: #a1887f; padding: 38px 16px; line-height: 1.7; }
+        .empty-cell.error-text { color: #c62828; }
+        .page-note { color: #a1887f; text-align: center; font-size: 12px; }
+        @media (max-width: 960px) {
+            .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .chart-grid { grid-template-columns: 1fr; }
+            .chart-card.wide { grid-column: auto; }
+        }
+        @media (max-width: 680px) {
+            .header-inner { padding: 14px 16px; align-items: flex-start; }
+            .app-header h1 { font-size: 18px; }
+            .header-actions { justify-content: flex-end; gap: 8px; }
+            .role-text { width: 100%; text-align: right; }
+            .back-link { padding: 7px 11px; font-size: 13px; }
+            main { padding: 18px 12px 30px; }
+            .card { padding: 16px; margin-bottom: 16px; }
+            .filter-form { grid-template-columns: 1fr; }
+            .filter-actions .btn { flex: 1; }
+            .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            .summary-card { padding: 16px 12px; }
+            .summary-value { font-size: 23px; }
+            .chart-grid { gap: 16px; margin-bottom: 16px; }
+            .chart-card { padding: 14px 10px; }
+            .chart-heading, .reminder-heading { flex-direction: column; gap: 5px; }
+            .updated-at { text-align: left; white-space: normal; }
+            .chart, .chart-card.wide .chart, .chart-fallback { height: 330px; }
+        }
+    </style>
+</head>
+<body>
+<header class="app-header">
+    <div class="header-inner">
+        <h1>福元 · 数据统计</h1>
+        <div class="header-actions">
+            <span id="roleText" class="role-text">已登录</span>
+            <a class="back-link" href="admin.html">返回管理后台</a>
+        </div>
+    </div>
+</header>
+<main>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <section class="card filter-card" aria-labelledby="filterTitle">
+        <h2 id="filterTitle">统计日期范围</h2>
+        <form id="dateFilter" class="filter-form">
+            <div class="form-group">
+                <label for="startDate">开始日期</label>
+                <input id="startDate" type="date" required>
+            </div>
+            <div class="form-group">
+                <label for="endDate">结束日期</label>
+                <input id="endDate" type="date" required>
+            </div>
+            <div class="filter-actions">
+                <button id="filterSubmit" class="btn btn-primary" type="submit">查询统计</button>
+                <button id="filterReset" class="btn btn-secondary" type="button">重置</button>
+            </div>
+        </form>
+        <p class="filter-hint">默认统计最近 30 天；重置会恢复该日期范围并重新查询。</p>
+    </section>
+
+    <div class="dashboard-meta" aria-live="polite">
+        <span id="rangeText">统计范围：--</span>
+        <span id="globalUpdated">数据更新时间：--</span>
+    </div>
+
+    <section class="summary-grid" aria-label="统计汇总">
+        <article class="summary-card">
+            <div class="summary-label">日记数量</div>
+            <div class="summary-value"><span id="diaryCount">--</span><span class="summary-unit">篇</span></div>
+        </article>
+        <article class="summary-card">
+            <div class="summary-label">照片数量</div>
+            <div class="summary-value"><span id="photoCount">--</span><span class="summary-unit">张</span></div>
+        </article>
+        <article class="summary-card">
+            <div class="summary-label">健康记录</div>
+            <div class="summary-value"><span id="healthRecordCount">--</span><span class="summary-unit">条</span></div>
+        </article>
+        <article class="summary-card">
+            <div class="summary-label">待完成提醒</div>
+            <div class="summary-value"><span id="pendingReminderCount">--</span><span class="summary-unit">项</span></div>
+        </article>
+        <article class="summary-card">
+            <div class="summary-label">健康总费用</div>
+            <div class="summary-value"><span id="totalHealthCost">--</span><span class="summary-unit">元</span></div>
+        </article>
+    </section>
+
+    <section class="chart-grid" aria-label="统计图表">
+        <article class="card chart-card wide">
+            <div class="chart-heading">
+                <h2>日记趋势（篇）</h2>
+                <span id="trendUpdated" class="updated-at">更新时间：--</span>
+            </div>
+            <div id="trendChart" class="chart" role="img" aria-label="按日期展示日记篇数的折线图"></div>
+            <div id="trendFallback" class="chart-fallback" hidden></div>
+        </article>
+        <article class="card chart-card">
+            <div class="chart-heading">
+                <h2>健康费用分类（元）</h2>
+                <span id="categoryUpdated" class="updated-at">更新时间：--</span>
+            </div>
+            <div id="categoryChart" class="chart" role="img" aria-label="按类型展示健康费用元数的柱状图"></div>
+            <div id="categoryFallback" class="chart-fallback" hidden></div>
+        </article>
+        <article class="card chart-card">
+            <div class="chart-heading">
+                <h2>留言状态占比（条）</h2>
+                <span id="commentUpdated" class="updated-at">更新时间：--</span>
+            </div>
+            <div id="commentChart" class="chart" role="img" aria-label="按状态展示留言条数占比的饼图"></div>
+            <div id="commentFallback" class="chart-fallback" hidden></div>
+        </article>
+    </section>
+
+    <section class="card" aria-labelledby="reminderTableTitle">
+        <div class="reminder-heading">
+            <h2 id="reminderTableTitle">照护提醒明细</h2>
+            <span id="reminderUpdated" class="updated-at">更新时间：--</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr><th>ID</th><th>标题</th><th>提醒类型</th><th>到期日期</th><th>状态</th></tr>
+                </thead>
+                <tbody id="reminderList">
+                <tr><td colspan="5" class="empty-cell">正在加载提醒明细...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <p class="page-note">图表和汇总数据来自同一统计接口，并随日期筛选同步更新。</p>
+</main>
+<script src="js/echarts.min.js"></script>
+<script>
+    const charts = { trend: null, category: null, comment: null };
+    const summaryIds = ['diaryCount', 'photoCount', 'healthRecordCount', 'pendingReminderCount', 'totalHealthCost'];
+    let noticeTimer = null;
+    let resizeTimer = null;
+    let loadSequence = 0;
+
+    function byId(id) {
+        return document.getElementById(id);
+    }
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function showMessage(message, type) {
+        const notice = byId('notice');
+        clearTimeout(noticeTimer);
+        notice.textContent = message;
+        notice.className = 'notice ' + (type === 'error' ? 'error' : 'success');
+        notice.hidden = false;
+        if (type !== 'error') {
+            noticeTimer = setTimeout(function () { notice.hidden = true; }, 3000);
+        }
+    }
+
+    function presentError(error) {
+        if (!error.notified) showMessage(error.message || '统计数据加载失败，请稍后重试', 'error');
+    }
+
+    async function authFetch(url, options) {
+        const token = localStorage.getItem('fuyuan_token');
+        if (!token) {
+            window.location.replace('admin.html');
+            throw new Error('请先登录管理后台');
+        }
+        const config = Object.assign({}, options || {});
+        const headers = new Headers(config.headers || {});
+        headers.set('Authorization', 'Bearer ' + token);
+        config.headers = headers;
+
+        let response;
+        try {
+            response = await fetch(url, config);
+        } catch (error) {
+            throw new Error('网络连接失败，请检查统计服务是否可用');
+        }
+
+        let result = null;
+        try { result = await response.json(); } catch (error) { /* 由下方统一处理非 JSON 响应 */ }
+
+        if (response.status === 401 || response.status === 403) {
+            const message = response.status === 401
+                ? '登录已失效或无权访问（401），请返回管理后台重新登录'
+                : '当前账号没有查看统计数据的权限（403）';
+            const authError = new Error(message);
+            authError.notified = true;
+            showMessage(message, 'error');
+            throw authError;
+        }
+        if (!response.ok) {
+            throw new Error((result && result.msg) || ('请求失败（HTTP ' + response.status + '）'));
+        }
+        if (!result || result.code !== 200) {
+            throw new Error((result && result.msg) || '统计接口返回异常');
+        }
+        return result.data;
+    }
+
+    function inputDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return year + '-' + month + '-' + day;
+    }
+
+    function setDefaultDates() {
+        const end = new Date();
+        const start = new Date();
+        start.setDate(end.getDate() - 29);
+        byId('startDate').value = inputDate(start);
+        byId('endDate').value = inputDate(end);
+    }
+
+    function formatUpdatedAt(value) {
+        if (!value) return '未提供';
+        return String(value).replace('T', ' ').slice(0, 19);
+    }
+
+    function setUpdatedAt(value) {
+        const text = formatUpdatedAt(value);
+        byId('globalUpdated').textContent = '数据更新时间：' + text;
+        ['trendUpdated', 'categoryUpdated', 'commentUpdated', 'reminderUpdated'].forEach(function (id) {
+            byId(id).textContent = '更新时间：' + text;
+        });
+    }
+
+    function formatCount(value) {
+        if (value == null || value === '') return '--';
+        const number = Number(value);
+        return Number.isFinite(number) ? number.toLocaleString('zh-CN') : String(value);
+    }
+
+    function formatMoney(value) {
+        if (value == null || value === '') return '--';
+        const number = Number(value);
+        return Number.isFinite(number) ? number.toLocaleString('zh-CN', {
+            minimumFractionDigits: 2, maximumFractionDigits: 2
+        }) : String(value);
+    }
+
+    function numberValue(value) {
+        const number = Number(value);
+        return Number.isFinite(number) ? number : 0;
+    }
+
+    function emptyGraphic(isEmpty, message) {
+        return isEmpty ? [{
+            type: 'text', left: 'center', top: 'middle', silent: true,
+            style: { text: message, fill: '#a1887f', fontSize: 14, fontWeight: 'normal' }
+        }] : [];
+    }
+
+    function showChartFallback(key, message) {
+        const suffix = key === 'category' ? 'category' : key;
+        const capitalized = suffix.charAt(0).toUpperCase() + suffix.slice(1);
+        byId(suffix + 'Chart').style.display = 'none';
+        byId(suffix + 'Fallback').hidden = false;
+        byId(suffix + 'Fallback').textContent = message;
+        if (charts[key]) {
+            charts[key].dispose();
+            charts[key] = null;
+        }
+        return capitalized;
+    }
+
+    function initCharts() {
+        if (typeof window.echarts === 'undefined') {
+            const message = '图表组件加载失败，请检查网络后刷新页面；汇总与提醒明细仍可查看。';
+            showChartFallback('trend', message);
+            showChartFallback('category', message);
+            showChartFallback('comment', message);
+            showMessage(message, 'error');
+            return;
+        }
+        try {
+            charts.trend = window.echarts.init(byId('trendChart'));
+            charts.category = window.echarts.init(byId('categoryChart'));
+            charts.comment = window.echarts.init(byId('commentChart'));
+        } catch (error) {
+            showChartFallback('trend', '图表初始化失败，请刷新页面重试');
+            showChartFallback('category', '图表初始化失败，请刷新页面重试');
+            showChartFallback('comment', '图表初始化失败，请刷新页面重试');
+            showMessage('图表初始化失败：' + error.message, 'error');
+        }
+    }
+
+    function renderSummary(summary) {
+        const data = summary || {};
+        byId('diaryCount').textContent = formatCount(data.diaryCount);
+        byId('photoCount').textContent = formatCount(data.photoCount);
+        byId('healthRecordCount').textContent = formatCount(data.healthRecordCount);
+        byId('pendingReminderCount').textContent = formatCount(data.pendingReminderCount);
+        byId('totalHealthCost').textContent = formatMoney(data.totalHealthCost);
+    }
+
+    function renderTrend(items, emptyMessage) {
+        if (!charts.trend) return;
+        const rows = Array.isArray(items) ? items : [];
+        const labels = rows.map(function (item) { return item.label == null ? '' : String(item.label); });
+        const values = rows.map(function (item) { return numberValue(item.value); });
+        charts.trend.hideLoading();
+        charts.trend.setOption({
+            animationDuration: 450,
+            color: ['#f8b500'],
+            title: {
+                text: '日记趋势', subtext: '单位：篇', left: 18, top: 12,
+                textStyle: { color: '#8b5a2b', fontSize: 16 }, subtextStyle: { color: '#a1887f' }
+            },
+            legend: { data: ['日记数量（篇）'], right: 24, top: 22, textStyle: { color: '#8d6e63' } },
+            tooltip: {
+                trigger: 'axis',
+                valueFormatter: function (value) { return value + ' 篇'; }
+            },
+            grid: { left: 58, right: 30, top: 100, bottom: 52, containLabel: true },
+            xAxis: {
+                type: 'category', name: '日期', data: labels, boundaryGap: false,
+                axisLabel: { color: '#8d6e63', hideOverlap: true }, axisLine: { lineStyle: { color: '#d7c5aa' } }
+            },
+            yAxis: {
+                type: 'value', name: '单位：篇', minInterval: 1, min: 0,
+                axisLabel: { color: '#8d6e63' }, splitLine: { lineStyle: { color: '#f5ead8' } }
+            },
+            series: [{
+                name: '日记数量（篇）', type: 'line', data: values, smooth: true,
+                showSymbol: true, symbolSize: 7, lineStyle: { width: 3 },
+                areaStyle: { color: 'rgba(248, 181, 0, 0.13)' }
+            }],
+            graphic: emptyGraphic(!rows.length, emptyMessage || '当前日期范围暂无日记趋势数据')
+        }, true);
+        charts.trend.resize();
+    }
+
+    function renderCategories(items, emptyMessage) {
+        if (!charts.category) return;
+        const rows = Array.isArray(items) ? items : [];
+        const names = rows.map(function (item) { return item.name == null ? '' : String(item.name); });
+        const values = rows.map(function (item) { return numberValue(item.value); });
+        charts.category.hideLoading();
+        charts.category.setOption({
+            animationDuration: 450,
+            color: ['#d97634'],
+            title: {
+                text: '健康费用分类', subtext: '单位：元', left: 14, top: 12,
+                textStyle: { color: '#8b5a2b', fontSize: 16 }, subtextStyle: { color: '#a1887f' }
+            },
+            legend: { data: ['健康费用（元）'], right: 16, top: 22, textStyle: { color: '#8d6e63' } },
+            tooltip: {
+                trigger: 'axis', axisPointer: { type: 'shadow' },
+                valueFormatter: function (value) { return Number(value).toFixed(2) + ' 元'; }
+            },
+            grid: { left: 50, right: 22, top: 100, bottom: 58, containLabel: true },
+            xAxis: {
+                type: 'category', name: '费用类型', data: names,
+                axisLabel: { color: '#8d6e63', interval: 0, rotate: names.length > 5 ? 28 : 0, hideOverlap: true },
+                axisLine: { lineStyle: { color: '#d7c5aa' } }
+            },
+            yAxis: {
+                type: 'value', name: '单位：元', min: 0,
+                axisLabel: { color: '#8d6e63' }, splitLine: { lineStyle: { color: '#f5ead8' } }
+            },
+            series: [{ name: '健康费用（元）', type: 'bar', data: values, barMaxWidth: 46 }],
+            graphic: emptyGraphic(!rows.length, emptyMessage || '当前日期范围暂无健康费用分类数据')
+        }, true);
+        charts.category.resize();
+    }
+
+    function renderCommentStatus(items, emptyMessage) {
+        if (!charts.comment) return;
+        const rows = Array.isArray(items) ? items : [];
+        const values = rows.map(function (item) {
+            return { name: item.name == null ? '' : String(item.name), value: numberValue(item.value) };
+        });
+        charts.comment.hideLoading();
+        charts.comment.setOption({
+            animationDuration: 450,
+            color: ['#f8b500', '#d97634', '#8b5a2b', '#ffcc80', '#a1887f'],
+            title: {
+                text: '留言状态占比', subtext: '单位：条', left: 'center', top: 12,
+                textStyle: { color: '#8b5a2b', fontSize: 16 }, subtextStyle: { color: '#a1887f' }
+            },
+            legend: {
+                data: values.map(function (item) { return item.name; }),
+                left: 'center', bottom: 14, type: 'scroll', textStyle: { color: '#8d6e63' }
+            },
+            tooltip: {
+                trigger: 'item',
+                formatter: function (params) {
+                    return params.marker + params.name + '<br/>留言数量：' + params.value + ' 条<br/>占比：' + params.percent + '%';
+                }
+            },
+            series: [{
+                name: '留言数量（条）', type: 'pie', radius: '54%', center: ['50%', '53%'],
+                data: values, avoidLabelOverlap: true,
+                label: { formatter: '{b}\n{c} 条（{d}%）', color: '#6d4c41', fontSize: 12 },
+                labelLine: { lineStyle: { color: '#c9b18a' } },
+                emphasis: { itemStyle: { shadowBlur: 12, shadowColor: 'rgba(139, 90, 43, 0.25)' } }
+            }],
+            graphic: emptyGraphic(!rows.length, emptyMessage || '当前日期范围暂无留言状态数据')
+        }, true);
+        charts.comment.resize();
+    }
+
+    function statusInfo(value) {
+        const raw = value == null ? '' : String(value);
+        const normalized = raw.toUpperCase();
+        if (['COMPLETED', 'DONE', 'FINISHED', '1', '已完成'].includes(normalized)) {
+            return { text: '已完成', className: 'badge-completed' };
+        }
+        if (['PENDING', 'TODO', '0', '待完成', '未完成'].includes(normalized)) {
+            return { text: '待完成', className: 'badge-pending' };
+        }
+        return { text: raw || '未知', className: 'badge-neutral' };
+    }
+
+    function renderReminders(items, errorMessage) {
+        const rows = Array.isArray(items) ? items : [];
+        const list = byId('reminderList');
+        if (!rows.length) {
+            list.innerHTML = '<tr><td colspan="5" class="empty-cell' + (errorMessage ? ' error-text' : '') + '">' +
+                escapeHtml(errorMessage || '当前日期范围暂无照护提醒') + '</td></tr>';
+            return;
+        }
+        list.innerHTML = rows.map(function (reminder) {
+            const status = statusInfo(reminder.status);
+            return '<tr>' +
+                '<td>' + escapeHtml(reminder.id) + '</td>' +
+                '<td>' + escapeHtml(reminder.title || '-') + '</td>' +
+                '<td>' + escapeHtml(reminder.reminderType || '-') + '</td>' +
+                '<td>' + escapeHtml(reminder.dueDate ? String(reminder.dueDate).slice(0, 10) : '-') + '</td>' +
+                '<td><span class="badge ' + status.className + '">' + escapeHtml(status.text) + '</span></td>' +
+                '</tr>';
+        }).join('');
+    }
+
+    function renderDashboard(data) {
+        if (!data || typeof data !== 'object') throw new Error('统计接口未返回有效数据');
+        byId('rangeText').textContent = '统计范围：' + (data.startDate || '--') + ' 至 ' + (data.endDate || '--');
+        setUpdatedAt(data.updatedAt);
+        renderSummary(data.summary);
+        renderTrend(data.trend);
+        renderCategories(data.categories);
+        renderCommentStatus(data.commentStatus);
+        renderReminders(data.reminders);
+    }
+
+    function clearSummary() {
+        summaryIds.forEach(function (id) { byId(id).textContent = '--'; });
+    }
+
+    function renderFailure(error) {
+        byId('rangeText').textContent = '统计范围：' + byId('startDate').value + ' 至 ' + byId('endDate').value;
+        setUpdatedAt(null);
+        byId('globalUpdated').textContent = '数据更新时间：加载失败';
+        clearSummary();
+        renderTrend([], '趋势数据加载失败，请重试');
+        renderCategories([], '费用数据加载失败，请重试');
+        renderCommentStatus([], '留言数据加载失败，请重试');
+        renderReminders([], '提醒明细加载失败：' + (error.message || '请稍后重试'));
+    }
+
+    function setLoading(loading) {
+        byId('filterSubmit').disabled = loading;
+        byId('filterReset').disabled = loading;
+        if (loading) {
+            byId('globalUpdated').textContent = '数据更新中...';
+            Object.keys(charts).forEach(function (key) {
+                if (charts[key]) {
+                    charts[key].showLoading('default', {
+                        text: '数据加载中...', color: '#f8b500', textColor: '#8b5a2b', maskColor: 'rgba(255, 255, 255, 0.72)'
+                    });
+                }
+            });
+            byId('reminderList').innerHTML = '<tr><td colspan="5" class="empty-cell">正在加载提醒明细...</td></tr>';
+        }
+    }
+
+    async function loadStatistics() {
+        const startDate = byId('startDate').value;
+        const endDate = byId('endDate').value;
+        if (!startDate || !endDate) {
+            showMessage('请选择完整的开始日期和结束日期', 'error');
+            return;
+        }
+        if (startDate > endDate) {
+            showMessage('开始日期不能晚于结束日期', 'error');
+            return;
+        }
+
+        const sequence = ++loadSequence;
+        const query = new URLSearchParams({ startDate: startDate, endDate: endDate });
+        setLoading(true);
+        try {
+            const data = await authFetch('/api/statistics?' + query.toString(), { method: 'GET' });
+            if (sequence !== loadSequence) return;
+            renderDashboard(data);
+            showMessage('统计数据已更新', 'success');
+        } catch (error) {
+            if (sequence !== loadSequence) return;
+            renderFailure(error);
+            presentError(error);
+        } finally {
+            if (sequence === loadSequence) setLoading(false);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const token = localStorage.getItem('fuyuan_token');
+        if (!token) {
+            window.location.replace('admin.html');
+            return;
+        }
+        const role = localStorage.getItem('fuyuan_role');
+        byId('roleText').textContent = role ? '当前角色：' + role : '已登录';
+
+        initCharts();
+        setDefaultDates();
+        byId('dateFilter').addEventListener('submit', function (event) {
+            event.preventDefault();
+            loadStatistics();
+        });
+        byId('filterReset').addEventListener('click', function () {
+            setDefaultDates();
+            loadStatistics();
+        });
+        window.addEventListener('resize', function () {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(function () {
+                Object.keys(charts).forEach(function (key) {
+                    if (charts[key]) charts[key].resize();
+                });
+            }, 100);
+        });
+        loadStatistics();
+    });
+</script>
+</body>
+</html>

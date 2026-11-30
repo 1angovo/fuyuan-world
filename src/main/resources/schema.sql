@@ -101,3 +101,45 @@ CREATE TABLE IF NOT EXISTS friend_photo (
     taken_at DATE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS health_record (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    pet_id BIGINT NOT NULL,
+    record_type VARCHAR(30) NOT NULL,
+    record_date DATE NOT NULL,
+    title VARCHAR(100) NOT NULL,
+    description TEXT,
+    cost DECIMAL(10, 2) DEFAULT 0,
+    hospital VARCHAR(100),
+    next_due_date DATE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS care_reminder (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    pet_id BIGINT NOT NULL,
+    reminder_type VARCHAR(30) NOT NULL,
+    title VARCHAR(100) NOT NULL,
+    due_date DATE NOT NULL,
+    status INT DEFAULT 0,
+    notes VARCHAR(500),
+    completed_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO health_record (pet_id, record_type, record_date, title, description, cost, hospital, next_due_date)
+SELECT 1, '疫苗', '2026-01-15', '年度疫苗接种（演示数据）', '用于系统功能演示，请按实际情况修改', 120.00, '演示宠物医院', '2027-01-15'
+WHERE NOT EXISTS (SELECT 1 FROM health_record WHERE title = '年度疫苗接种（演示数据）');
+INSERT INTO health_record (pet_id, record_type, record_date, title, description, cost, hospital, next_due_date)
+SELECT 1, '体检', '2026-06-20', '半年健康检查（演示数据）', '用于系统功能演示，请按实际情况修改', 280.00, '演示宠物医院', '2026-12-20'
+WHERE NOT EXISTS (SELECT 1 FROM health_record WHERE title = '半年健康检查（演示数据）');
+INSERT INTO health_record (pet_id, record_type, record_date, title, description, cost, hospital, next_due_date)
+SELECT 1, '驱虫', '2026-11-20', '定期驱虫（演示数据）', '用于系统功能演示，请按实际情况修改', 60.00, '演示宠物医院', '2026-12-20'
+WHERE NOT EXISTS (SELECT 1 FROM health_record WHERE title = '定期驱虫（演示数据）');
+
+INSERT INTO care_reminder (pet_id, reminder_type, title, due_date, status, notes)
+SELECT 1, '驱虫', '下次驱虫提醒（演示数据）', '2026-12-20', 0, '用于系统功能演示，请按实际情况修改'
+WHERE NOT EXISTS (SELECT 1 FROM care_reminder WHERE title = '下次驱虫提醒（演示数据）');
+INSERT INTO care_reminder (pet_id, reminder_type, title, due_date, status, notes)
+SELECT 1, '体检', '年度体检提醒（演示数据）', '2026-12-31', 0, '用于系统功能演示，请按实际情况修改'
+WHERE NOT EXISTS (SELECT 1 FROM care_reminder WHERE title = '年度体检提醒（演示数据）');
