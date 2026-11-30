@@ -25,6 +25,7 @@ public class DatabaseMigration implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws SQLException {
+        createMissingTables();
         if (!hasAdminRoleColumn()) {
             jdbcTemplate.execute("ALTER TABLE admin_user ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'ADMIN'");
         }
@@ -35,6 +36,31 @@ public class DatabaseMigration implements ApplicationRunner {
                     "operator", OPERATOR_PASSWORD_MD5, "OPERATOR");
         }
     }
+
+    private void createMissingTables() {
+        jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS health_record (" +
+                "id BIGINT AUTO_INCREMENT PRIMARY KEY, " +
+                "pet_id BIGINT NOT NULL, " +
+                "record_type VARCHAR(30) NOT NULL, " +
+                "record_date DATE NOT NULL, " +
+                "title VARCHAR(100) NOT NULL, " +
+                "description TEXT, " +
+                "cost DECIMAL(10, 2) DEFAULT 0, " +
+                "hospital VARCHAR(100), " +
+                "next_due_date DATE, " +
+                "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+        jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS care_reminder (" +
+                "id BIGINT AUTO_INCREMENT PRIMARY KEY, " +
+                "pet_id BIGINT NOT NULL, " +
+                "reminder_type VARCHAR(30) NOT NULL, " +
+                "title VARCHAR(100) NOT NULL, " +
+                "due_date DATE NOT NULL, " +
+                "status INT DEFAULT 0, " +
+                "notes VARCHAR(500), " +
+                "completed_at TIMESTAMP NULL DEFAULT NULL, " +
+                "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+    }
+
 
     private boolean hasAdminRoleColumn() throws SQLException {
         try (Connection connection = dataSource.getConnection()) {
