@@ -162,7 +162,7 @@
                 <button id="filterReset" class="btn btn-secondary" type="button">重置</button>
             </div>
         </form>
-        <p class="filter-hint">默认统计最近 30 天；重置会恢复该日期范围并重新查询。</p>
+        <p class="filter-hint">默认统计最近 24 个月；重置会恢复该日期范围并重新查询。</p>
     </section>
 
     <div class="dashboard-meta" aria-live="polite">
@@ -322,8 +322,7 @@
 
     function setDefaultDates() {
         const end = new Date();
-        const start = new Date();
-        start.setDate(end.getDate() - 29);
+        const start = new Date(end.getFullYear() - 2, end.getMonth(), end.getDate());
         byId('startDate').value = inputDate(start);
         byId('endDate').value = inputDate(end);
     }
